@@ -12,7 +12,7 @@ A focused **Levi native mod** experiment for Minecraft Bedrock `1.26.62.1`. It p
 - Smoothly returns the camera to neutral on release.
 - Applies to the local rendered camera in first or third person. It does not rotate third-person body bones or alter player aim, movement, entity pose, or server state.
 
-If both lean directions are held at once, they cancel to neutral. Keyboard and HUD-button holds are tracked independently, so releasing one input does not cancel the other.
+If both lean directions are held at once, they cancel to neutral. Keyboard and HUD-button holds are tracked independently, so releasing one input does not cancel the other. Mod Menu modules and buttons inherit the preloader's current lifecycle owner ID; this avoids rejecting registration when Levi derives a different runtime mod ID from the installed package folder.
 
 ## Version-specific binding and safety
 

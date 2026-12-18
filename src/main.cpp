@@ -13,7 +13,6 @@
 namespace {
 using namespace taczlean;
 constexpr std::string_view kModuleId = "taczlean.re_tactics";
-constexpr std::string_view kModId = "taczlean-re-tactics";
 std::atomic<bool> g_moduleEnabled{true};
 
 void setSideInput(LeanSide side, InputSource source, bool down) {
@@ -59,8 +58,7 @@ void onModuleToggle(std::string_view, bool enabled) {
 bool registerControls(pl::mod::ModContext& context) {
     using namespace pl::modmenu;
     ModuleBuilder module(std::string(kModuleId), "TaCZ: Lean (RE-Tactics)");
-    module.modId(std::string(kModId))
-        .description("Hold Q/E or the on-screen buttons to lean. Adjust the camera roll and side offset below.")
+    module.description("Hold Q/E or the on-screen buttons to lean. Adjust the camera roll and side offset below.")
         .defaultEnabled(true)
         .onToggle(onModuleToggle)
         .onConfigChanged(onConfigChanged)
@@ -76,11 +74,11 @@ bool registerControls(pl::mod::ModContext& context) {
     }
 
     const bool left = ButtonBuilder("taczlean.left", "Lean Left")
-        .moduleId(std::string(kModuleId)).modId(std::string(kModId)).label("Q")
+        .moduleId(std::string(kModuleId)).label("Q")
         .androidKeyCode(0).behavior(ButtonBehavior::Hold).defaultVisible(true)
         .onEvent(leftButton).registerButton();
     const bool right = ButtonBuilder("taczlean.right", "Lean Right")
-        .moduleId(std::string(kModuleId)).modId(std::string(kModId)).label("E")
+        .moduleId(std::string(kModuleId)).label("E")
         .androidKeyCode(0).behavior(ButtonBehavior::Hold).defaultVisible(true)
         .onEvent(rightButton).registerButton();
 
