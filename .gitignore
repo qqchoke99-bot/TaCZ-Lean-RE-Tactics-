@@ -1,0 +1,5 @@
+build/
+*.levipack
+*.so
+__pycache__/
+google_drive/
