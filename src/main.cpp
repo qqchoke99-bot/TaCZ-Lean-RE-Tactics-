@@ -124,7 +124,9 @@ class LeanMod {
 public:
     bool load(pl::mod::ModContext& context) {
         LeanState::instance().setEnabled(g_moduleEnabled.load(std::memory_order_acquire));
-        return registerControls(context);
+        if (!registerControls(context)) return false;
+        context.logger().info("TaCZ Lean v0.1.1 loaded; touch-selectable key controls are active");
+        return true;
     }
 
     bool enable(pl::mod::ModContext& context) {

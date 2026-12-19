@@ -21,7 +21,7 @@ def main() -> int:
         "name": "TaCZ: Lean (RE-Tactics)",
         "author": "qqchoke99-bot",
         "description": "Hold lean with adjustable local-camera roll and lateral offset for Levi",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "entry": "libTaczLeanRE.so",
         "minecraft_versions": ["1.26.62.1"],
     }
