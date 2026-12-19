@@ -2,9 +2,11 @@
 #include "LeanState.hpp"
 #include "Version.hpp"
 
+#include <pl/Input.hpp>
 #include <pl/Mod.hpp>
 #include <pl/ModMenu.hpp>
 
+#include <array>
 #include <atomic>
 #include <cstdlib>
 #include <string>
@@ -13,7 +15,13 @@
 namespace {
 using namespace taczlean;
 constexpr std::string_view kModuleId = "taczlean.re_tactics";
+constexpr std::array<int, 12> kLeanKeyCodes{
+    0, 45, 33, 46, 34, 54, 52, 31, 50, 35, 36, 48};
+constexpr std::string_view kLeanKeyChoices = "None,Q,E,R,F,Z,X,C,V,G,H,T";
 std::atomic<bool> g_moduleEnabled{true};
+std::atomic<bool> g_keyCallbackRegistered{false};
+std::atomic<int> g_leftKeyCode{45};
+std::atomic<int> g_rightKeyCode{33};
 
 void setSideInput(LeanSide side, InputSource source, bool down) {
     LeanState::instance().setInput(side, source, down);
@@ -31,12 +39,19 @@ void rightButton(std::string_view, pl::modmenu::ButtonEvent event, float) {
                      event == pl::modmenu::ButtonEvent::Down && g_moduleEnabled.load(std::memory_order_acquire));
 }
 
-void onKeybind(std::string_view, std::string_view key, bool isDown) {
-    const bool down = isDown && g_moduleEnabled.load(std::memory_order_acquire);
-    if (key == "leanLeft")
-        setSideInput(LeanSide::Left, InputSource::Keybind, down);
-    else if (key == "leanRight")
-        setSideInput(LeanSide::Right, InputSource::Keybind, down);
+bool onGameKey(const pl::input::KeyEvent& event) {
+    if (!g_moduleEnabled.load(std::memory_order_acquire)) return false;
+
+    bool matched = false;
+    if (event.keyCode == g_leftKeyCode.load(std::memory_order_acquire) && event.keyCode != 0) {
+        setSideInput(LeanSide::Left, InputSource::Keybind, event.isKeyDown);
+        matched = true;
+    }
+    if (event.keyCode == g_rightKeyCode.load(std::memory_order_acquire) && event.keyCode != 0) {
+        setSideInput(LeanSide::Right, InputSource::Keybind, event.isKeyDown);
+        matched = true;
+    }
+    return matched;
 }
 
 void onConfigChanged(std::string_view, std::string_view key, std::string_view value) {
@@ -46,7 +61,19 @@ void onConfigChanged(std::string_view, std::string_view key, std::string_view va
     if (end == owned.c_str() || *end != '\0') return;
 
     auto& state = LeanState::instance();
-    if (key == "leanAngle") state.setRotationDegrees(number);
+    if (key == "leanLeftKey" || key == "leanRightKey") {
+        const auto choice = static_cast<int>(number);
+        if (number != static_cast<float>(choice) || choice < 0 ||
+            static_cast<std::size_t>(choice) >= kLeanKeyCodes.size()) return;
+        const int keyCode = kLeanKeyCodes[static_cast<std::size_t>(choice)];
+        if (key == "leanLeftKey") {
+            g_leftKeyCode.store(keyCode, std::memory_order_release);
+            state.setInput(LeanSide::Left, InputSource::Keybind, false);
+        } else {
+            g_rightKeyCode.store(keyCode, std::memory_order_release);
+            state.setInput(LeanSide::Right, InputSource::Keybind, false);
+        }
+    } else if (key == "leanAngle") state.setRotationDegrees(number);
     else if (key == "lateralOffset") state.setLateralBlocks(number);
 }
 
@@ -58,14 +85,13 @@ void onModuleToggle(std::string_view, bool enabled) {
 bool registerControls(pl::mod::ModContext& context) {
     using namespace pl::modmenu;
     ModuleBuilder module(std::string(kModuleId), "TaCZ: Lean (RE-Tactics)");
-    module.description("Hold Q/E or the on-screen buttons to lean. Adjust the camera roll and side offset below.")
+    module.description("Hold your selected keyboard keys or on-screen buttons to lean. Choose keys from the list below.")
         .defaultEnabled(true)
         .onToggle(onModuleToggle)
         .onConfigChanged(onConfigChanged)
-        .onKeybind(onKeybind)
-        // Levi's keybind config stores decimal Android KeyEvent key codes.
-        .config("leanLeft", "Lean Left key", ConfigType::Keybind, "45")
-        .config("leanRight", "Lean Right key", ConfigType::Keybind, "33")
+        // Radio choices are touch-editable; indices map to Android key codes above.
+        .config("leanLeftKey", "Lean Left key", ConfigType::Radio, "1", std::string(kLeanKeyChoices))
+        .config("leanRightKey", "Lean Right key", ConfigType::Radio, "2", std::string(kLeanKeyChoices))
         .config("leanAngle", "Lean rotation", ConfigType::SliderFloat, "17", "0", "45")
         .config("lateralOffset", "Camera side offset (blocks)", ConfigType::SliderFloat, "0.22", "0", "0.60");
 
@@ -75,11 +101,11 @@ bool registerControls(pl::mod::ModContext& context) {
     }
 
     const bool left = ButtonBuilder("taczlean.left", "Lean Left")
-        .moduleId(std::string(kModuleId)).label("Q")
+        .moduleId(std::string(kModuleId)).label("L")
         .androidKeyCode(0).behavior(ButtonBehavior::Hold).defaultVisible(true)
         .onEvent(leftButton).registerButton();
     const bool right = ButtonBuilder("taczlean.right", "Lean Right")
-        .moduleId(std::string(kModuleId)).label("E")
+        .moduleId(std::string(kModuleId)).label("R")
         .androidKeyCode(0).behavior(ButtonBehavior::Hold).defaultVisible(true)
         .onEvent(rightButton).registerButton();
 
@@ -105,6 +131,8 @@ public:
         if (!installCameraHook(context)) return false;
         g_moduleEnabled.store(true, std::memory_order_release);
         LeanState::instance().setEnabled(true);
+        if (!g_keyCallbackRegistered.exchange(true, std::memory_order_acq_rel))
+            pl::input::registerKeyCallback(onGameKey);
         return true;
     }
 

@@ -4,8 +4,9 @@ A focused **Levi native mod** experiment for Minecraft Bedrock `1.26.62.1`. It p
 
 ## What it does
 
-- Hold **Q** to lean left and **E** to lean right (the keybinds can be changed in Levi's Mod Menu).
-- Provides matching **hold-style on-screen buttons** for touch controls.
+- Hold **Q** to lean left and **E** to lean right by default.
+- Change each keyboard bind from a **touch-selectable list** in Levi's Mod Menu (`None`, Q, E, R, F, Z, X, C, V, G, H, or T); a hardware keyboard is not needed to remap it.
+- Provides **L/R hold-style on-screen buttons** for touch controls.
 - The Mod Menu exposes two requested adjustments:
   - **Lean rotation:** `0–45°`, default `17°`.
   - **Camera side offset:** `0–0.60` blocks, default `0.22`.
