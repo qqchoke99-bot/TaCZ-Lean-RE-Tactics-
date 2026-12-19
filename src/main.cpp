@@ -63,8 +63,9 @@ bool registerControls(pl::mod::ModContext& context) {
         .onToggle(onModuleToggle)
         .onConfigChanged(onConfigChanged)
         .onKeybind(onKeybind)
-        .config("leanLeft", "Lean Left key", ConfigType::Keybind, "Q")
-        .config("leanRight", "Lean Right key", ConfigType::Keybind, "E")
+        // Levi's keybind config stores decimal Android KeyEvent key codes.
+        .config("leanLeft", "Lean Left key", ConfigType::Keybind, "45")
+        .config("leanRight", "Lean Right key", ConfigType::Keybind, "33")
         .config("leanAngle", "Lean rotation", ConfigType::SliderFloat, "17", "0", "45")
         .config("lateralOffset", "Camera side offset (blocks)", ConfigType::SliderFloat, "0.22", "0", "0.60");
 
