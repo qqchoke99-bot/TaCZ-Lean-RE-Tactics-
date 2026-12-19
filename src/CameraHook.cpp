@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <cstring>
 #include <link.h>
+#include <string>
 #include <thread>
 
 namespace taczlean {
@@ -69,13 +70,49 @@ bool matches(std::uintptr_t address, const std::array<std::uint8_t, N>& bytes) {
            std::memcmp(reinterpret_cast<const void*>(address), bytes.data(), bytes.size()) == 0;
 }
 
-bool verifyTargetBuild() {
-    if (!g_base) return false;
-    return matches(g_base + kCameraSetup, kCameraSetupGuard) &&
-           matches(g_base + kViewMatrix, kViewMatrixGuard) &&
-           matches(g_base + kRefreshCamera, kRefreshCameraGuard) &&
-           matches(g_base + kLocalPlayerGetter, kLocalPlayerGuard) &&
-           matches(g_base + kIsThirdPerson, kPerspectiveGuard);
+std::string hexBytes(const std::uint8_t* bytes, std::size_t size) {
+    constexpr char digits[] = "0123456789abcdef";
+    std::string out;
+    out.reserve(size * 2);
+    for (std::size_t i = 0; i < size; ++i) {
+        out.push_back(digits[bytes[i] >> 4]);
+        out.push_back(digits[bytes[i] & 0x0f]);
+    }
+    return out;
+}
+
+template <std::size_t N>
+bool verifyGuard(pl::mod::ModContext& context, const char* name, const char* rvaText,
+                 std::uintptr_t address, const std::array<std::uint8_t, N>& expected) {
+    if (matches(address, expected)) return true;
+    const auto* actual = reinterpret_cast<const std::uint8_t*>(address);
+    context.logger().error(
+        "TaCZ Lean: runtime fingerprint mismatch in {} at RVA {} (expected {}, actual {})",
+        name, rvaText, hexBytes(expected.data(), expected.size()),
+        hexBytes(actual, expected.size()));
+    return false;
+}
+
+bool verifyTargetBuild(pl::mod::ModContext& context) {
+    if (!g_base) {
+        context.logger().error(
+            "TaCZ Lean: libminecraftpe.so was not found by dl_iterate_phdr");
+        return false;
+    }
+
+    bool valid = true;
+    valid = verifyGuard(context, "camera setup", "0x0b7cf9e8",
+                        g_base + kCameraSetup, kCameraSetupGuard) && valid;
+    valid = verifyGuard(context, "view matrix", "0x11a19cc8",
+                        g_base + kViewMatrix, kViewMatrixGuard) && valid;
+    valid = verifyGuard(context, "camera refresh", "0x11a1c67c",
+                        g_base + kRefreshCamera, kRefreshCameraGuard) && valid;
+    valid = verifyGuard(context, "local-player getter", "0x09b7f6d0",
+                        g_base + kLocalPlayerGetter, kLocalPlayerGuard) && valid;
+    valid = verifyGuard(context, "perspective check", "0x09b8dbe0",
+                        g_base + kIsThirdPerson, kPerspectiveGuard) && valid;
+    if (valid) context.logger().info("TaCZ Lean: all five runtime camera fingerprints matched");
+    return valid;
 }
 
 bool isLocalPlayerRenderer(void* renderer) {
@@ -155,8 +192,8 @@ bool installCameraHook(pl::mod::ModContext& context) {
         dl_iterate_phdr(findMinecraftBase, &g_base);
         if (!g_base) std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
-    if (!verifyTargetBuild()) {
-        context.logger().error("TaCZ Lean: camera hooks refused; this is not the verified Minecraft 1.26.62.1 library");
+    if (!verifyTargetBuild(context)) {
+        context.logger().error("TaCZ Lean: camera hook refused; see the fingerprint diagnostics above");
         return false;
     }
 

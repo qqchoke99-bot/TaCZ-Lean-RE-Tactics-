@@ -125,7 +125,7 @@ public:
     bool load(pl::mod::ModContext& context) {
         LeanState::instance().setEnabled(g_moduleEnabled.load(std::memory_order_acquire));
         if (!registerControls(context)) return false;
-        context.logger().info("TaCZ Lean v0.1.1 loaded; touch-selectable key controls are active");
+        context.logger().info("TaCZ Lean v0.1.2 loaded; touch-selectable key controls are active");
         return true;
     }
 
